@@ -1,36 +1,24 @@
-import React, { Component } from "react";
+import React from "react";
 import { FlatList, StyleSheet, Text, View } from "react-native";
+import { connect } from 'react-redux';
 
-export default class Notification extends Component {
-  state = {
-    data: []
-  };
-
-  componentWillMount() {
-    this.fetchData();
-  }
-
-  fetchData = async () => {
-    const response = await fetch("https://randomuser.me/api?results=500");
-    const json = await response.json();
-    this.setState({ data: json.results });
-  };
-
+class Notification extends React.Component {
   render() {
     return (
       <View style={styles.container}>
         <FlatList
-          data={this.state.data}
-          keyExtractor={(x, i) => i}
+          data={this.props.notifications}
+          keyExtractor={(item, index) => `${index}-${item}`}
           renderItem={({ item }) =>
-            <Text style={styles.item}>
-              {`${item.name.first} ${item.name.last} - ${item.location.city}`}
-            </Text>}
+            <Text style={styles.item}>{item}</Text>}
+          ListEmptyComponent={<Text style={styles.empty}>You have no notifications yet.</Text>}
         />
       </View>
     );
   }
 }
+
+export default connect(state => ({ notifications: state.notifications }))(Notification);
 
 const styles = StyleSheet.create({
   container: {
@@ -44,10 +32,15 @@ const styles = StyleSheet.create({
   item: {
     flex: 1,
     paddingVertical: 10,
-    paddingHorizontal: '20%',
+    paddingHorizontal: 16,
     flexDirection: 'row',
     borderRadius: 20,
     marginTop: 5,
     backgroundColor: "#f7f3e6",
+  },
+  empty: {
+    color: '#666666',
+    padding: 24,
+    textAlign: 'center',
   },
 });

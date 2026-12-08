@@ -1,21 +1,21 @@
 import React, { Component } from 'react';
-import { View, StyleSheet } from 'react-native';
+import { Alert, View, StyleSheet } from 'react-native';
 import { Form, Item, Input, Text, Button } from 'native-base';
 import DatePicker from 'react-native-datepicker';
+import { connect } from 'react-redux';
+import { addRide } from '../reducer';
 
-export default class Create extends Component {
-  static navigationOptions = {
-    //To hide the NavigationBar from current Screen
-    header: false,
-    headerVisible: false
-  };
+class Create extends Component {
   state = {
     date: '',
+    name: '',
     from: '',
     to: '',
     seats: '',
     desc: '',
-
+  }
+  handleName = (text) => {
+    this.setState({ name: text })
   }
   handleFrom = (text) => {
     this.setState({ from: text })
@@ -32,8 +32,26 @@ export default class Create extends Component {
   changeDate = (valor) => {
     this.setState({ date: valor })
   }
-  saveData = (from, to, date, seats, desc) => {
-    { alert('From: ' + from + '- To: ' + to + '\nDate:' + date) }
+  saveData = () => {
+    const { name, from, to, date, seats, desc } = this.state;
+    const seatCount = Number(seats);
+    if (!name.trim() || !from.trim() || !to.trim() || !date ||
+      !Number.isInteger(seatCount) || seatCount < 1) {
+      Alert.alert('Check your ride details', 'Add a driver name, route, date, and a whole number of available seats.');
+      return;
+    }
+
+    this.props.addRide({
+      id: `ride-${Date.now()}`,
+      name: name.trim(),
+      from: from.trim(),
+      to: to.trim(),
+      date,
+      seats: seatCount,
+      description: desc.trim(),
+    });
+    this.setState({ name: '', from: '', to: '', date: '', seats: '', desc: '' });
+    Alert.alert('Ride created', 'Your ride is now listed.');
   }
 
   render() {
@@ -47,10 +65,13 @@ export default class Create extends Component {
             <Text style={[styles.textContainer, styles.signin]}>Create a ride</Text>
             <Form style={styles.mainForm}>
               <Item style={styles.formItems}>
-                <Input placeholder="From" style={styles.Input} onChangeText={this.handleFrom} />
+                <Input placeholder="Driver name" style={styles.Input} value={this.state.name} onChangeText={this.handleName} />
               </Item>
               <Item style={styles.formItems}>
-                <Input placeholder="To" style={styles.Input} onChangeText={this.handleTo} />
+                <Input placeholder="From" style={styles.Input} value={this.state.from} onChangeText={this.handleFrom} />
+              </Item>
+              <Item style={styles.formItems}>
+                <Input placeholder="To" style={styles.Input} value={this.state.to} onChangeText={this.handleTo} />
               </Item>
               <Item style={styles.formItems}>
                 <View >
@@ -58,18 +79,26 @@ export default class Create extends Component {
                     format="DD-MM-YYYY"
                     style={styles.dataComponents}
                     date={this.state.date}
-                    onDateChange={this.changeDate}></DatePicker>
+                    placeholder="Select date"
+                    onDateChange={this.changeDate}
+                  />
 
                 </View>
 
               </Item>
               <Item style={styles.formItems}>
-                <Input placeholder="Seats avaliable" style={styles.Input} onChangeText={this.handleSeats} />
+                <Input
+                  placeholder="Seats available"
+                  style={styles.Input}
+                  keyboardType="number-pad"
+                  value={this.state.seats}
+                  onChangeText={this.handleSeats}
+                />
               </Item>
               <Item style={styles.formItems}>
-                <Input placeholder="Descritions" style={styles.Input} onChangeText={this.handleDescription} />
+                <Input placeholder="Description (optional)" style={styles.Input} value={this.state.desc} onChangeText={this.handleDescription} />
               </Item>
-              <Button block style={styles.button} onPress={() => this.saveData(this.state.from, this.state.to, this.state.date, this.state.seats, this.state.desc)}>
+              <Button block style={styles.button} onPress={this.saveData}>
                 <Text style={styles.textOrder} >Submit</Text></Button>
             </Form>
           </View>
@@ -78,6 +107,8 @@ export default class Create extends Component {
     );
   }
 }
+
+export default connect(null, { addRide })(Create);
 
 const styles = StyleSheet.create({
   container: {

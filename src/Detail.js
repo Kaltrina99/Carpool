@@ -5,18 +5,14 @@ import {
   StyleSheet,
   StatusBar,
   ScrollView,
-  Button,
-  Alert
+  Alert,
+  TouchableOpacity,
 } from "react-native";
 import Ionicons from "react-native-vector-icons/Ionicons";
-import {LinearGradient} from 'expo-linear-gradient';
-let style = {}
+import { connect } from 'react-redux';
+import { joinRide } from './reducer';
 
-export default class Detail extends React.Component{
-  static navigationOptions = {
-    //To hide the NavigationBar from current Screen
-    header: null
-  };
+class Detail extends React.Component{
   constructor () {
     super()
     this.state = {    
@@ -24,25 +20,40 @@ export default class Detail extends React.Component{
     }
     this.showAlert = this.showAlert.bind(this)
   }
-  showAlert () {    
+  showAlert () {
+    if (!this.props.ride || this.props.ride.seats <= 0) {
+      Alert.alert('No seats available', 'This ride is fully booked.');
+      return;
+    }
     Alert.alert(
       'Chosen ride',
       'Are you sure about this ride?',
       [
         {
           text: 'Cancel',
-          onPress: () => console.log('Dismiss called...'),
           style: 'destructive'
         },
         {
           text: 'Yes',    
-          onPress: () => this.setState({ showMessage: true })    
+          onPress: () => {
+            this.props.joinRide(this.props.ride.id);
+            this.setState({ showMessage: true });
+          }
         }
       ]
     )
   }
   render(){
     const { showMessage } = this.state
+    const ride = this.props.ride;
+    if (!ride) {
+      return (
+        <View style={styles.container}>
+          <Text style={styles.textDetail}>This ride is no longer available.</Text>
+        </View>
+      );
+    }
+
     return(
       
       <View style={styles.container}>
@@ -57,18 +68,23 @@ export default class Detail extends React.Component{
           </View>
         <ScrollView style={styles.footer}>
             <View style={styles.status}>
-                <Text style={{color:'blue'}}> Seats:{this.props.navigation.state.params.seats}</Text>
+                <Text style={{color:'blue'}}> Seats: {ride.seats}</Text>
             </View>
-            <Text style={styles.textPrice}>{this.props.navigation.state.params.date}</Text>
-            <Text numberOfLines={2} style={styles.textName}>{this.props.navigation.state.params.name.toUpperCase()}</Text>
-            <Text style={styles.textPrice}>{this.props.navigation.state.params.fromC}-{this.props.navigation.state.params.toC}</Text>
-            <Text  style={styles.textDetail}>{this.props.navigation.state.params.description}</Text>
+            <Text style={styles.textPrice}>{ride.date}</Text>
+            <Text numberOfLines={2} style={styles.textName}>{ride.name.toUpperCase()}</Text>
+            <Text style={styles.textPrice}>{ride.from}-{ride.to}</Text>
+            <Text style={styles.textDetail}>{ride.description}</Text>
             
-            <Button block style={styles.button} onPress={()=>{this.showAlert()}} title="Join the ride">
-          {
-         showMessage && <Text>Showing message - success</Text>    
-        }    
-                  <Text style={styles.textOrder} >Join the ride</Text></Button>
+            <TouchableOpacity
+              accessibilityRole="button"
+              style={styles.button}
+              onPress={() => this.showAlert()}
+              disabled={showMessage || ride.seats <= 0}
+            >
+              <Text style={styles.textOrder}>
+                {showMessage ? 'Ride joined' : 'Join the ride'}
+              </Text>
+            </TouchableOpacity>
 
         </ScrollView>
       </View>
@@ -76,7 +92,14 @@ export default class Detail extends React.Component{
   }
 }
 
-
+export default connect(
+  (state, ownProps) => ({
+    ride: state.rides.find(
+      item => item.id === (ownProps.navigation.state.params || {}).rideId
+    ),
+  }),
+  { joinRide }
+)(Detail);
 
 var styles = StyleSheet.create({
   container: {
@@ -125,7 +148,8 @@ var styles = StyleSheet.create({
     alignItems:'center',
     marginTop:30,
     paddingVertical:10,
-    borderRadius:100
+    borderRadius:100,
+    backgroundColor:'maroon'
   },
   textOrder: {
     color:'white',
