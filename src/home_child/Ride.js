@@ -10,73 +10,16 @@ import {
 import {LinearGradient} from 'expo-linear-gradient';
 import AntDesign from "react-native-vector-icons/AntDesign";
 import Ionicons from "react-native-vector-icons/Ionicons";
+import { connect } from 'react-redux';
 
-var data = [
-  {
-      name:'Stewed Mushrooms',
-      from:'Prishtina',
-      to:'Peja',
-      seats:2,
-      description:'Now Microsoft doesn’t allow to use batch file so Windows Defender detects my scripts as “HackTool:BAT/AutoKMS”. Somebody sent email to me to describe their problem:”When I opened it as admin, the command center just popped up then disappar”',
-      date: "12-5-2020",
-      statuse:0
-  },
-  {
-      name:'Jackfruit Fried',
-      from:'Prizren',
-      to:'Prishtina',
-      seats:7,
-      description:'Test test',
-      date: "12-5-2020",
-      statuse:0
-  },
-  {
-      name:'Noodles',
-      from:'Prishtina',
-      to:'Gjakova',
-      seats:2,
-      description:'Test test',
-      date: "12-5-2020",
-      statuse:0
-  },
-  {
-      name:'Beef',
-      from:'Gjilan',
-      to:'Peja',
-      seats:4,
-      description:'Test test',
-      date: "12-5-2020",
-      statuse:0
-  },
-  {
-      name:'Salad dressing',
-      from:'Prishtina',
-      to:'Peja',
-      seats:5,
-      description:'Test test',
-      date: "11-5-2020",
-      statuse:0
-  },
-];
-export default class Ride extends React.Component{
+class Ride extends React.Component{
   constructor(props){
     super(props);
     this.state={
-      data: data,
-      data_temp: data,
       search: ''
     }
   }
-  static navigationOptions = {
-    //To hide the NavigationBar from current Screen
-    header: null,
-    headerVisible: false
-  };
-
-
-
   renderItem = ({item}) => {
-    if(item.statuse==0){
     return(
         <LinearGradient 
         colors={['maroon', 'royalblue']}
@@ -96,15 +39,9 @@ export default class Ride extends React.Component{
           </View>
           
           <TouchableOpacity 
-          onPress={()=>this.props.props.navigation.navigate("DetailScreen",{
-            date: item.date,
-            fromC: item.from,
-            toC: item.to,
-            seats:item.seats,
-            description:item.description,
-            name: item.name,
-            statuse:item.statuse
-          })}
+          accessibilityRole="button"
+          accessibilityLabel={`View ${item.name}'s ride from ${item.from} to ${item.to}`}
+          onPress={()=>this.props.props.navigation.navigate("DetailScreen",{ rideId: item.id })}
           style={styles.button}>
               <AntDesign 
                 name="arrowright"
@@ -114,7 +51,7 @@ export default class Ride extends React.Component{
           </TouchableOpacity>
 
         </LinearGradient>
-    )}
+    )
   }
 
   ItemSeparatorComponent = () => {
@@ -127,30 +64,13 @@ export default class Ride extends React.Component{
     )
   }
 
-  _search(text){
-      let data = [];
-      this.state.data_temp.map(function(value){
-        if(value.name.indexOf(text) > -1){
-          data.push(value);
-        }
-        else if(value.date.indexOf(text) > -1){
-          data.push(value);
-        }
-        else if(value.from.indexOf(text) > -1){
-          data.push(value);
-        }
-        else if(value.to.indexOf(text) > -1){
-          data.push(value);
-        }
-      });
-      this.setState({
-        data:data,
-        search:text
-      });
-    }
-
-
   render(){
+    const search = this.state.search.trim().toLowerCase();
+    const rides = this.props.rides.filter(ride =>
+      [ride.name, ride.from, ride.to, ride.date]
+        .some(value => value.toLowerCase().includes(search))
+    );
+
     return(
       <View style={styles.container}>
           <View style={styles.section}>
@@ -158,10 +78,12 @@ export default class Ride extends React.Component{
                 placeholder="Search.."
                 style={{ flex:1, marginLeft:10}}
                 value={this.state.search}
-                onChangeText={(text)=>this._search(text)}
+                onChangeText={search => this.setState({ search })}
               />
               <TouchableOpacity
-              onPress={()=>this._search("")}
+              accessibilityRole="button"
+              accessibilityLabel="Clear search"
+              onPress={()=>this.setState({ search: '' })}
               style={{paddingHorizontal:10}}>
                 <Ionicons 
                   name="ios-close"
@@ -173,17 +95,20 @@ export default class Ride extends React.Component{
           </View>
           <View style={styles.flatList}>
               <FlatList 
-                data={this.state.data}
+                data={rides}
                 renderItem={this.renderItem}
-                keyExtractor={(item, index)=>index.toString()}
+                keyExtractor={item => item.id}
                 ItemSeparatorComponent={this.ItemSeparatorComponent}
                 showsVerticalScrollIndicator={false}
+                ListEmptyComponent={<Text style={styles.empty}>No rides found.</Text>}
               />
           </View>
       </View>
     )
   }
 }
+
+export default connect(state => ({ rides: state.rides }))(Ride);
 
 var styles = StyleSheet.create({
   container: {
@@ -242,5 +167,10 @@ var styles = StyleSheet.create({
     borderRadius:100,
     backgroundColor:'#f2f2f2',
     marginTop:10
+  },
+  empty: {
+    color: '#666666',
+    padding: 24,
+    textAlign: 'center',
   }
 });

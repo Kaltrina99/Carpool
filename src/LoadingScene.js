@@ -6,17 +6,11 @@ import {
   StyleSheet,
   Animated,
   ActivityIndicator,
-  TouchableOpacity,Button
+  TouchableOpacity,
 } from 'react-native';
-
-import {Actions} from 'react-native-router-flux';
 
 /* Logo */
 import Logo from '../assets/icon.png';
-
-const switchToAuth = () => {
-  Actions.replace('auth')
-};
 
 class LoadingScene extends Component {
   state = {
@@ -28,32 +22,40 @@ class LoadingScene extends Component {
 
   componentDidMount() {
     const {LogoAnime, LogoText} = this.state;
-    Animated.parallel([
+    this.animation = Animated.parallel([
       Animated.spring(LogoAnime, {
         toValue: 1,
-        tension: 10,
-        friction: 2,
-        duration: 12000,
+        tension: 40,
+        friction: 8,
         isInteraction: false
-      }).start(),
+      }),
 
       Animated.timing(LogoText, {
         toValue: 1,
-        duration: 12000,
+        duration: 900,
         isInteraction: false
       }),
-    ]).start(() => {
+    ]);
+    this.animation.start(({ finished }) => {
+      if (!finished) {
+        return;
+      }
+
       this.setState({
         loadingSpinner: true,
-        isInteraction: false
       });
-      setTimeout(switchToAuth,1000);
+      this.authTimer = setTimeout(() => {
+        this.props.navigation.replace('AuthScene');
+      }, 700);
     });
   }
-  static navigationOptions ={
 
-    header: null
- }
+  componentWillUnmount() {
+    clearTimeout(this.authTimer);
+    if (this.animation) {
+      this.animation.stop();
+    }
+  }
  
   render() {
     return (
@@ -90,8 +92,13 @@ class LoadingScene extends Component {
           
         </Animated.View>
      
-        <Button block style={styles.button} onPress={()=>this.props.navigation.navigate('AuthScene')} title='Log in'>
-                  <Text style={styles.textOrder} >Log In</Text></Button>
+        <TouchableOpacity
+                  accessibilityRole="button"
+                  onPress={() => this.props.navigation.replace('AuthScene')}
+                  style={styles.button}
+        >
+          <Text style={styles.textOrder}>Continue</Text>
+        </TouchableOpacity>
         
        
       </View>
@@ -119,7 +126,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 40,
     paddingVertical: 10,
-    borderRadius: 100
+    borderRadius: 100,
+    backgroundColor: 'maroon',
+    paddingHorizontal: 36,
   },
   textOrder: {
     color: 'white',

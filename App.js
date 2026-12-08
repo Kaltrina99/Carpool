@@ -1,21 +1,16 @@
 import React from 'react';
+import { createStore } from 'redux';
+import { Provider } from 'react-redux';
 import RootStack from './src/RootStack';
+import dataReducer from './src/reducer';
 
-class App extends React.Component {
-  static navigationOptions = {
-    header: null
-  };
-  render(){
-      return(
-         <RootStack >
-         
-       </RootStack>
-      );
-      
-  }  
+const store = createStore(dataReducer);
+
+export default function App() {
+  return (
+    <Provider store={store}>
+      <RootStack />
+    </Provider>
+  );
 }
-
-export default App;
-
-
 
